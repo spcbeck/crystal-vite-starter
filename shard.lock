@@ -1,0 +1,18 @@
+version: 2.0
+shards:
+  http_security:
+    git: https://github.com/spcbeck/http-security.git
+    version: 0.1.0
+
+  jsonapi:
+    git: https://github.com/spcbeck/jsonapi-crystal.git
+    version: 0.2.0
+
+  static_assets:
+    git: https://github.com/spcbeck/static-assets.git
+    version: 0.1.1
+
+  vite:
+    git: https://github.com/spcbeck/vite-crystal.git
+    version: 0.4.1
+

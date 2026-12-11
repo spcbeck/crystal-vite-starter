@@ -1,0 +1,27 @@
+name: crystal_vite_starter
+version: 0.1.0
+
+authors:
+  - Sean Beck <spbeck@gmail.com>
+
+targets:
+  server:
+    main: src/server.cr
+
+crystal: ">= 1.16.0, < 2.0.0"
+
+license: MIT
+
+dependencies:
+  vite:
+    github: spcbeck/vite-crystal
+    version: ~> 0.4.0
+  static_assets:
+    github: spcbeck/static-assets
+    version: ~> 0.1.0
+  http_security:
+    github: spcbeck/http-security
+    version: ~> 0.1.0
+  jsonapi:
+    github: spcbeck/jsonapi-crystal
+    version: ~> 0.2.0

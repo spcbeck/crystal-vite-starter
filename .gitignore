@@ -1,0 +1,7 @@
+node_modules/
+lib/
+bin/
+public/build/
+public/hot
+.shards/
+.DS_Store
