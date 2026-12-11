@@ -1,5 +1,5 @@
 name: crystal_vite_starter
-version: 0.1.0
+version: 0.2.0
 
 authors:
   - Sean Beck <spbeck@gmail.com>
@@ -24,4 +24,7 @@ dependencies:
     version: ~> 0.1.0
   jsonapi:
     github: spcbeck/jsonapi-crystal
-    version: ~> 0.2.0
+    version: ~> 0.3.0
+  sqlite3:
+    github: crystal-lang/crystal-sqlite3
+    version: ~> 0.24.0

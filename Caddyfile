@@ -1,0 +1,5 @@
+# Example reverse proxy configuration providing automatic HTTPS + HTTP/2 + HTTP/3
+# in front of Crystal's HTTP/1.1 HTTP::Server.
+example.com {
+	reverse_proxy 127.0.0.1:3000
+}

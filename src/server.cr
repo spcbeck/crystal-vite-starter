@@ -9,11 +9,32 @@ end
 
 Vite.load_manifest! if production
 
-store = App::Store.seeded
-server = HTTP::Server.new(App.build_handlers(store))
+database_url = ENV["DATABASE_URL"]?
+store : App::NoteStore = if database_url == "memory"
+  App::Store.seeded
+else
+  App::SQLiteStore.open(database_url || "sqlite3://./data/app.db")
+end
+
+Log.setup(:info)
+
+handlers = App.build_handlers(
+  store,
+  log: ::Log.for("http.server"),
+  expose_errors: !production,
+)
+server = HTTP::Server.new(handlers)
+
+Process.on_terminate { server.close }
 
 host = ENV["HOST"]? || "127.0.0.1"
 port = (ENV["PORT"]? || "3000").to_i32
-address = server.bind_tcp(host, port)
-puts "Listening on http://#{address}"
-server.listen
+
+begin
+  address = server.bind_tcp(host, port)
+  puts "Listening on http://#{address}"
+  STDOUT.flush
+  server.listen
+ensure
+  store.close
+end

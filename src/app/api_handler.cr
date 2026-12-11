@@ -17,7 +17,7 @@ module App
     ALLOWED_SORTS    = ["id", "title", "created_at"]
     ALLOWED_FILTERS  = ["status"]
 
-    def initialize(@store : Store)
+    def initialize(@store : NoteStore)
     end
 
     def call(context : HTTP::Server::Context) : Nil

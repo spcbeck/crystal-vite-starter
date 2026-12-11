@@ -1,6 +1,7 @@
 node_modules/
 lib/
 bin/
+data/
 public/build/
 public/hot
 .shards/

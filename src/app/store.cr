@@ -9,8 +9,38 @@ module App
     author_id : Int32,
     created_at : String
 
+  # Common interface implemented by both the in-memory `Store` and `SQLiteStore`.
+  module NoteStore
+    abstract def all_authors : Array(AuthorRecord)
+    abstract def find_author(id : Int32) : AuthorRecord?
+    abstract def list_notes(
+      status : String? = nil,
+      sort_field : String = "id",
+      desc : Bool = false,
+    ) : Array(NoteRecord)
+    abstract def find_note(id : Int32) : NoteRecord?
+    abstract def create_note(
+      title : String,
+      body : String,
+      status : String,
+      author_id : Int32,
+      created_at : String = Time.utc.to_rfc3339,
+    ) : NoteRecord
+    abstract def update_note(
+      id : Int32,
+      title : String? = nil,
+      body : String? = nil,
+      status : String? = nil,
+    ) : NoteRecord?
+    abstract def delete_note(id : Int32) : Bool
+    abstract def healthy? : Bool
+    abstract def close : Nil
+  end
+
   # Thread-safe in-memory store backing the starter app without requiring an ORM.
   class Store
+    include NoteStore
+
     def initialize
       @mutex = Mutex.new
       @authors = {} of Int32 => AuthorRecord
@@ -140,6 +170,13 @@ module App
       @mutex.synchronize do
         !@notes.delete(id).nil?
       end
+    end
+
+    def healthy? : Bool
+      true
+    end
+
+    def close : Nil
     end
 
     private def sort_notes(

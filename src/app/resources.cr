@@ -41,7 +41,7 @@ module App
       @created_at = record.created_at
     end
 
-    def self.from_record(record : NoteRecord, store : Store, include_author : Bool) : NoteResource
+    def self.from_record(record : NoteRecord, store : NoteStore, include_author : Bool) : NoteResource
       author = if include_author
                  store.find_author(record.author_id).try { |row| AuthorResource.new(row) } ||
                    JSONAPI.ref("authors", record.author_id)

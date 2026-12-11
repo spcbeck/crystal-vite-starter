@@ -1,5 +1,13 @@
 require "./spec_helper"
 
+private class ExplodingHandler
+  include HTTP::Handler
+
+  def call(context : HTTP::Server::Context) : Nil
+    raise "sensitive internal failure"
+  end
+end
+
 private def dispatch_request(
   handlers : Array(HTTP::Handler),
   method : String,
@@ -26,7 +34,7 @@ private def dispatch_request(
   response.close
 
   io.rewind
-  parsed = HTTP::Client::Response.from_io(io, ignore_body: method == "HEAD")
+  parsed = HTTP::Client::Response.from_io(io, ignore_body: method == "HEAD", decompress: false)
   {parsed.status_code, parsed.headers, parsed.body}
 end
 
@@ -199,5 +207,81 @@ describe "Full-stack Crystal + Vite + JSON:API starter" do
       HTTP::Headers{"Sec-Fetch-Site" => "same-origin"},
     )
     delete_status.should eq 204
+  end
+
+  it "serves /healthz readiness checks with 200 OK" do
+    store = App::Store.seeded
+    handlers = App.build_handlers(store, dev: false, build_dir: File.expand_path("../public/build", __DIR__))
+
+    status, headers, body = dispatch_request(handlers, "GET", "/healthz")
+    status.should eq 200
+    headers["Content-Type"].should contain("application/json")
+    body.should eq %({"status":"ok"})
+  end
+
+  it "serves precompressed Brotli (.br) sidecars for Vite assets when Accept-Encoding includes br" do
+    store = App::Store.seeded
+    build_dir = File.expand_path("../public/build", __DIR__)
+    handlers = App.build_handlers(store, dev: false, build_dir: build_dir)
+
+    entry_file = Vite.manifest["frontend/main.ts"].file
+    asset_path = "/build/#{entry_file}"
+
+    status, headers, _ = dispatch_request(
+      handlers,
+      "GET",
+      asset_path,
+      HTTP::Headers{"Accept-Encoding" => "br, gzip"},
+    )
+    status.should eq 200
+    headers["Content-Encoding"].should eq "br"
+    headers["Vary"].should contain("Accept-Encoding")
+  end
+
+  it "recovers from unhandled exceptions with JSON:API 500 error documents on /api/* without leaking internals" do
+    err_log = IO::Memory.new
+    handlers = [
+      App::ErrorHandler.new(expose_details: false, error_io: err_log),
+      ExplodingHandler.new,
+    ] of HTTP::Handler
+
+    api_status, api_headers, api_body = dispatch_request(handlers, "GET", "/api/boom")
+    api_status.should eq 500
+    api_headers["Content-Type"].should contain(JSONAPI::MEDIA_TYPE)
+    parsed = JSON.parse(api_body)
+    parsed["errors"][0]["code"].should eq "internal_error"
+    parsed["errors"][0]["detail"].should eq "An unexpected error occurred"
+    err_log.to_s.should contain("sensitive internal failure")
+
+    page_status, page_headers, page_body = dispatch_request(handlers, "GET", "/crash")
+    page_status.should eq 500
+    page_headers["Content-Type"].should contain("text/plain")
+    page_body.should eq "An unexpected error occurred"
+  end
+
+  it "persists authors and notes using zero-ORM SQLiteStore" do
+    sqlite = App::SQLiteStore.open("sqlite3::memory:")
+    begin
+      sqlite.healthy?.should be_true
+      sqlite.all_authors.size.should eq 2
+      sqlite.list_notes.size.should eq 4
+
+      created = sqlite.create_note("SQLite Persistence", "Stored via crystal-db", "published", 1)
+      created.id.should be > 4
+      sqlite.find_note(created.id).try(&.title).should eq "SQLite Persistence"
+
+      updated = sqlite.update_note(created.id, status: "draft")
+      updated.try(&.status).should eq "draft"
+
+      handlers = App.build_handlers(sqlite, dev: false, build_dir: File.expand_path("../public/build", __DIR__))
+      api_status, _, api_body = dispatch_request(handlers, "GET", "/api/notes?include=author&page[size]=10")
+      api_status.should eq 200
+      JSON.parse(api_body)["meta"]["total"].should eq 5
+
+      sqlite.delete_note(created.id).should be_true
+      sqlite.find_note(created.id).should be_nil
+    ensure
+      sqlite.close
+    end
   end
 end

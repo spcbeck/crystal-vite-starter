@@ -1,5 +1,6 @@
 import { defineConfig } from "vite";
 import crystal from "vite-plugin-crystal";
+import { precompressPlugin } from "./frontend/precompress.js";
 
 export default defineConfig({
   plugins: [
@@ -8,5 +9,6 @@ export default defineConfig({
       refresh: ["src/views/**/*.ecr"],
       sri: true,
     }),
+    precompressPlugin(),
   ],
 });
