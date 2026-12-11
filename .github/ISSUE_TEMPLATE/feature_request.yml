@@ -1,0 +1,19 @@
+name: Feature Request
+description: Suggest an improvement for crystal-vite-starter
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Use Case
+      description: What starter workflow or deployment gap does this improve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Change
+      description: Describe the change cleanly.
+    validations:
+      required: true

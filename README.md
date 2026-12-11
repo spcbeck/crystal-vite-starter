@@ -58,6 +58,10 @@ crystal spec
 ameba src spec
 ```
 
+## Contributing
+
+Contributions and questions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for full-stack setup and pull request steps, read our [Code of Conduct](CODE_OF_CONDUCT.md), or join [GitHub Discussions](https://github.com/spcbeck/crystal-vite-starter/discussions).
+
 ## License
 
 MIT © [Sean Beck](LICENSE)
