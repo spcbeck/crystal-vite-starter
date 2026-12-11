@@ -98,29 +98,34 @@ module App
       body : String? = nil,
       status : String? = nil,
     ) : NoteRecord?
-      existing = find_note(id)
-      return if existing.nil?
+      @db.using_connection do |conn|
+        existing = conn.query_one?(
+          "SELECT id, title, body, status, author_id, created_at FROM notes WHERE id = ? LIMIT 1",
+          id,
+        ) { |row| read_note(row) }
+        return if existing.nil?
 
-      new_title = title || existing.title
-      new_body = body || existing.body
-      new_status = status || existing.status
+        new_title = title || existing.title
+        new_body = body || existing.body
+        new_status = status || existing.status
 
-      @db.exec(
-        "UPDATE notes SET title = ?, body = ?, status = ? WHERE id = ?",
-        new_title,
-        new_body,
-        new_status,
-        id,
-      )
+        conn.exec(
+          "UPDATE notes SET title = ?, body = ?, status = ? WHERE id = ?",
+          new_title,
+          new_body,
+          new_status,
+          id,
+        )
 
-      NoteRecord.new(
-        id: existing.id,
-        title: new_title,
-        body: new_body,
-        status: new_status,
-        author_id: existing.author_id,
-        created_at: existing.created_at,
-      )
+        NoteRecord.new(
+          id: existing.id,
+          title: new_title,
+          body: new_body,
+          status: new_status,
+          author_id: existing.author_id,
+          created_at: existing.created_at,
+        )
+      end
     end
 
     def delete_note(id : Int32) : Bool
